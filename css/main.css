@@ -1149,3 +1149,22 @@ svg.defs { position: absolute; }
 /* the niyat page has the Yalda still life at its top; the small flower
    corner would sit on it */
 .yalda .book[data-view='niyat'] .page--main .page__corner--b { visibility: hidden; }
+
+/* ---------- phones: bigger places to tap ----------
+   The whole book is shrunk to fit a phone, so its buttons and links came
+   out 18 to 26 pixels tall, smaller than a fingertip. Inside the book they
+   are made a little taller, and each one answers to taps in a band around
+   it (the ::after layer), without looking any bigger. */
+@media not all and (min-width: 900px) and (min-height: 560px) {
+  .chip { min-height: 44px; padding: 2px 15px; font-size: .9rem; }
+  .chips { padding-block: 6px 10px; }
+  .btn, .chip, .textlink, .daily, .page__body a, .mark { position: relative; }
+  .ask__mic { position: absolute; } /* the mic sits inside the text box */
+  .btn::after, .chip::after, .textlink::after, .page__body a::after {
+    content: '';
+    position: absolute;
+    inset: -12px -4px;
+  }
+  .textlink { display: inline-block; padding: 8px 6px; }
+  .page__body a { display: inline-block; padding-block: 6px; }
+}

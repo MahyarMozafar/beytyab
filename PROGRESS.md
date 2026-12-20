@@ -17,4 +17,10 @@
   big red Fal button, greeting on the first spread, a painted still life
   (candle, pomegranates, watermelon).
 
+- Later the same day: the phone's Back button turns the book back one page
+  (each turn leaves a history entry); on phones the small buttons and
+  links answer to taps in a wider band; the "how it works" page has a
+  short phone version. The Yalda line on the cover was removed and the
+  big Fal button moved back above the search button.
+
 Open: real Samsung test of the opening; download speed on Iranian internet.

@@ -302,12 +302,16 @@ function aboutView() {
     <nav class="pager"><button class="btn" type="button" data-act="home">${icon('i-prev')}صفحهٔ نخست</button><span></span><span></span></nav>`;
   sideBody.innerHTML = `
     <h2 class="side-title">زیرِ جلدِ کتاب</h2>
-    <ul class="facts">
+    ${isWide() ? `<ul class="facts">
       <li><b>همه‌چیز روی دستگاه خودت.</b> هوش مصنوعی داخل مرورگر تو کار می‌کند. سروری در کار نیست و نوشته‌ات به هیچ جایی فرستاده نمی‌شود.</li>
       <li><b>مدلِ سبک‌شده.</b> مدل زبانیِ <bdi dir="ltr">multilingual-e5-small</bdi> صد زبان می‌داند. فقط واژه‌های فارسی‌اش نگه داشته شد و حجمش از ۱۱۸ به ۲۷ مگابایت رسید، بدون اینکه جواب‌ها عوض شود.</li>
       <li><b>بدون اینترنت.</b> بعد از بار اول، کتاب روی دستگاهت می‌ماند و بی‌اینترنت هم باز می‌شود.</li>
       <li><b>متن شعرها</b> و معنی‌های ساده از <a href="https://ganjoor.net" target="_blank" rel="noopener">گنجور</a> است. معنی‌ها را ماشین نوشته و شاید دقیق نباشند.</li>
-    </ul>
+    </ul>` : `<ul class="facts">
+      <li><b>روی دستگاه خودت.</b> هوش مصنوعی در مرورگر تو کار می‌کند و نوشته‌ات جایی نمی‌رود.</li>
+      <li><b>بدون اینترنت.</b> بعد از بار اول، بی‌اینترنت هم باز می‌شود.</li>
+      <li><b>شعرها</b> از <a href="https://ganjoor.net" target="_blank" rel="noopener">گنجور</a>؛ معنی‌ها را ماشین نوشته است.</li>
+    </ul>`}
     ${installBlock()}
     <div class="rule"></div>
     <p class="muted" style="text-align:center">ساختهٔ <a href="https://mahyarmozafar.ir" target="_blank" rel="noopener">مهیار مظفر</a> ·
@@ -546,6 +550,35 @@ function element(className, ...children) {
   return node;
 }
 
+// ---------- the phone's Back button ----------
+
+// Every page turn leaves an entry in the browser's history, with a copy of
+// what was on the pages before. The Back button (Android) or the back swipe
+// (iPhone) then turns the book back one step instead of leaving the site.
+const KEPT = ['view', 'index', 'results', 'query', 'poem', 'poemIsFal', 'backTo', 'origin', 'byMeaning'];
+const trail = [];
+let goingBack = false;
+
+function remember() {
+  if (goingBack) return;
+  trail.push(Object.fromEntries(KEPT.map((key) => [key, state[key]])));
+  history.pushState({ beytyab: trail.length }, '');
+}
+
+window.addEventListener('popstate', (event) => {
+  const want = event.state?.beytyab || 0;
+  if (want >= trail.length) return; // a forward step: nothing to undo
+  let earlier = null;
+  while (trail.length > want) earlier = trail.pop();
+  const restore = () => {
+    // wait while the book is still moving
+    if (state.turning || falOpening || book.dataset.state === 'opening') return setTimeout(restore, 200);
+    goingBack = true;
+    turn('prev', () => Object.assign(state, earlier)).finally(() => { goingBack = false; });
+  };
+  restore();
+});
+
 // direction: 'next' turns forward, 'prev' turns back. change() sets the new state.
 function turn(direction, change) {
   if (state.turning) return Promise.resolve();
@@ -553,6 +586,7 @@ function turn(direction, change) {
   // a fal waits for nothing and is dropped: it used to swap the fal pages
   // for the first page behind the closed cover.
   if (book.dataset.state === 'opening' || falOpening) return Promise.resolve();
+  remember();
   if (isCalm() || book.dataset.state !== 'open') {
     change();
     render();
@@ -849,6 +883,7 @@ async function openFal() {
       say('اینترنت ضعیف است؛ دوباره «کتاب را باز کن» را بزن');
       return;
     }
+    remember();
     await closeBook();
     state.poem = poem;
     state.poemIsFal = true;
@@ -875,6 +910,9 @@ async function openWholePoem(verse) {
 
 function goHome() {
   if (state.view === 'search') return;
+  // Going home by the button also empties the trail of pages, so the phone's
+  // Back button does not walk through pages that were already left.
+  if (trail.length) return history.go(-trail.length);
   turn('prev', () => { state.view = 'search'; });
 }
 
