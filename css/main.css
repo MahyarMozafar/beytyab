@@ -485,8 +485,18 @@ svg.defs { position: absolute; }
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.leaf__face > .page { position: absolute; inset: 0; display: block; }
-.leaf__face--back { transform: rotateY(180deg); }
+/* Safari hides the back of a face only when the face has a 3D transform of
+   its own and its content is hidden from behind too. Without these, the
+   old page showed through the new one, mirrored, on iPhones. */
+.leaf__face--front { transform: translateZ(0.5px); }
+.leaf__face--back { transform: rotateY(180deg) translateZ(0.5px); }
+.leaf__face > .page {
+  position: absolute;
+  inset: 0;
+  display: block;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
 .leaf__shade {
   position: absolute;
   inset: 0;
@@ -511,6 +521,12 @@ svg.defs { position: absolute; }
   transform: translateZ(-5px);
   pointer-events: none;
 }
+/* opening pages made ahead of time: laid out, never shown */
+.opening-shelf { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+.opening-shelf > .page { position: absolute; inset: 0 0 0 auto; width: 50%; }
+/* While the book moves, its picture is kept at one sharpness and only
+   moved and scaled, instead of being painted again on every frame. */
+.book[data-state='opening'] { will-change: transform; }
 .hold { position: absolute; inset: 0 0 0 auto; width: 50%; z-index: 3; pointer-events: none; }
 .hold--left { inset: 0 auto 0 0; }
 .hold > .page { position: absolute; inset: 0; display: block; }
@@ -1011,6 +1027,12 @@ svg.defs { position: absolute; }
   .ask__input { font-size: .98rem; }
   .ask__actions .btn { flex: 1 1 100%; }
   .acts .btn, .pager .btn { padding: 4px 11px; font-size: .82rem; }
+  /* a pager with three buttons (back, fal again, card) did not fit a phone
+     page: the buttons keep their one-line labels and wrap to a second row */
+  .pager { flex-wrap: wrap; row-gap: 6px; }
+  .book[data-view='poem'] .pager { justify-content: center; }
+  .pager .btn { white-space: nowrap; min-height: 40px; padding: 3px 10px; gap: 4px; }
+  .pager .btn svg { width: 16px; height: 16px; }
   .how li { font-size: .86rem; }
   .cover__lachak { width: 52px; height: 52px; }
   .book .medallion { height: 215px; }
@@ -1034,3 +1056,96 @@ svg.defs { position: absolute; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   .ink { clip-path: none; }
 }
+
+/* ---------- Yalda night (html.yalda, set by js/app.js) ---------- */
+
+.yalda-only { display: none; }
+.yalda .yalda-only { display: flex; }
+
+/* a little warmer desk, like candle light */
+.yalda .desk {
+  background:
+    radial-gradient(60% 45% at 50% 42%, rgba(255, 214, 150, .35), transparent 70%),
+    radial-gradient(120% 90% at 50% 40%, #f6edd8 0%, var(--desk) 60%, #e7d4b2 100%);
+}
+
+/* cover: «شب یلدا مبارک» between a pomegranate and a watermelon slice */
+.cover__yalda {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-family: var(--verse);
+  font-size: 1.25rem;
+  line-height: 2.2;
+  color: #8f2a24;
+  text-shadow: 0 1px 0 rgba(255, 235, 180, .5);
+}
+.cover__yalda-art { width: 30px; height: 32px; flex: none; }
+.cover__yalda-art--wide { width: 48px; height: 28px; }
+
+/* first page: a big Fal button */
+.fal-big {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 2px 0 4px;
+  padding: 8px 16px;
+  border: 2px solid var(--gold-light);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 140% at 90% 0%, #c94a3e 0%, #9c2f2a 55%, #7a2420 100%);
+  box-shadow: 0 3px 0 #5e1a17, inset 0 1px 0 rgba(255, 220, 190, .35);
+  color: #fbf0dc;
+  text-align: right;
+}
+.fal-big:active { filter: brightness(.94); }
+.fal-big__art { width: 64px; height: 38px; flex: none; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25)); }
+.fal-big__text { display: flex; flex-direction: column; line-height: 1.6; }
+.fal-big__text b { font-size: 1.12rem; font-weight: 800; }
+.fal-big__text small { font-size: .8rem; opacity: .9; }
+
+/* left page: a greeting above the verse of the day */
+.yalda-hello {
+  margin: 0 0 6px;
+  text-align: center;
+  font-family: var(--verse);
+  font-size: 1.15rem;
+  line-height: 2.3;
+  color: #8f2a24;
+}
+.yalda-hello span { font-family: var(--ui); font-size: .8rem; color: var(--ink-soft); }
+
+/* the Yalda still life sits where the flower-and-bird used to be */
+.yalda .page__corner { visibility: hidden; }
+.yalda-art {
+  position: absolute;
+  z-index: 1;
+  left: 24px;
+  bottom: 20px;
+  width: 170px;
+  height: 100px;
+  pointer-events: none;
+}
+.page--main .yalda-art { left: auto; right: 24px; width: 118px; height: 70px; opacity: .6; }
+.niyat__yalda { width: 190px; height: 112px; }
+
+@media not all and (min-width: 900px) and (min-height: 560px) {
+  .cover__yalda { font-size: 1.05rem; }
+  .fal-big { min-height: 58px; padding: 6px 12px; gap: 8px; }
+  .fal-big__art { width: 52px; height: 30px; }
+  .fal-big__text b { font-size: 1rem; }
+  /* small pages: the still life would sit on the text, so only the fal
+     page and the cover keep their Yalda pictures */
+  .yalda-art { display: none; }
+  .yalda .page__corner { visibility: visible; }
+}
+/* the still life stays on the first spread and the niyat page only:
+   on poem and verse pages it would sit on the text */
+.book:is([data-view='poem'], [data-view='results'], [data-view='marks'], [data-view='about']) .yalda-art { display: none; }
+.yalda .book:is([data-view='poem'], [data-view='results'], [data-view='marks'], [data-view='about']) .page__corner { visibility: visible; }
+/* the niyat page has the Yalda still life at its top; the small flower
+   corner would sit on it */
+.yalda .book[data-view='niyat'] .page--main .page__corner--b { visibility: hidden; }

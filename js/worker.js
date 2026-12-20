@@ -46,7 +46,12 @@ const collections = []; // {info, vectors:Int8Array|null, poems, couplets, first
 let loadedBytes = 0;
 let totalBytes = 0;
 let shelf = null; // the Cache that keeps finished files; null if the browser has none
-const STALL = 30000; // a download that is silent this long is started again
+// A request that has not started within FIRST_BYTE, or goes silent for
+// STALL, is dropped and asked for again. On weak lines a connection often
+// hangs for a minute without sending a byte; waiting that long for one
+// part held the whole download up.
+const FIRST_BYTE = 9000;
+const STALL = 15000;
 
 async function openShelf() {
   try {
@@ -65,7 +70,7 @@ async function openShelf() {
 // One request, read piece by piece so the loading bar can move.
 async function fetchBytes(url, onPiece) {
   const control = new AbortController();
-  let timer = setTimeout(() => control.abort(), STALL);
+  let timer = setTimeout(() => control.abort(), FIRST_BYTE);
   try {
     const response = await fetch(url, { signal: control.signal });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -128,7 +133,7 @@ async function fetchKept(path, counted) {
     } catch {
       if (counted) loadedBytes -= got; // the lost piece comes again
       if (attempt === 1) postMessage({ type: 'network', ok: false });
-      await new Promise((resolve) => setTimeout(resolve, Math.min(20000, 1500 * 2 ** attempt)));
+      await new Promise((resolve) => setTimeout(resolve, Math.min(12000, 800 * 2 ** attempt)));
     }
   }
 }
@@ -148,7 +153,7 @@ async function download(path, kind, counted = true) {
         parts[i] = await fetchKept(`${path}.p${String(i).padStart(3, '0')}`, counted);
       }
     };
-    await Promise.all([lane(), lane(), lane()]); // three parts at a time
+    await Promise.all([lane(), lane(), lane(), lane()]); // four parts at a time
     bytes = new Uint8Array(parts.reduce((sum, part) => sum + part.byteLength, 0));
     let offset = 0;
     for (const part of parts) {
@@ -241,8 +246,11 @@ async function init() {
   await mayLoadModel;
   const tokenizerJson = await download('models/e5-small-fa/tokenizer.json', 'json');
   await loadVectors(first, true);
-  const wasm = await download('js/vendor/ort/ort-wasm-simd-threaded.wasm', 'bytes');
-  const model = await download('models/e5-small-fa/onnx/model_quantized.onnx', 'bytes');
+  // the engine and the model side by side: eight parts on the way at once
+  const [wasm, model] = await Promise.all([
+    download('js/vendor/ort/ort-wasm-simd-threaded.wasm', 'bytes'),
+    download('models/e5-small-fa/onnx/model_quantized.onnx', 'bytes'),
+  ]);
 
   tokenizer = new UnigramTokenizer(tokenizerJson);
   ort.env.wasm.numThreads = 1; // more threads need special server headers

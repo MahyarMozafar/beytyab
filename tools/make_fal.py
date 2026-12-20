@@ -16,6 +16,11 @@ shows one of them.
 
 Nobody checked the 495 readings by hand, and the page says so.
 
+The file also holds the text of every ghazal (from data/site/hafez.json),
+so a fal opens at once from this one small file: it does not wait for the
+language model or the big poem files, which can take minutes on a weak
+connection.
+
 Run:  python tools/make_fal.py
 """
 from __future__ import annotations
@@ -188,7 +193,18 @@ def main() -> None:
         choice.append(int(votes.argmax()))
     choice = np.array(choice)
 
-    poems = [[int(choice[i]), " ".join(summaries[i].split())] for i in range(len(entries))]
+    # The ghazals as the site shows them (same order as the poem list).
+    site = json.loads((ROOT / "data" / "site" / "hafez.json").read_text(encoding="utf-8"))
+    assert len(site["poems"]) == len(entries), "hafez.json and the raw list differ"
+    lines: list[list[list[str]]] = [[] for _ in entries]
+    for poem, m1, m2, _meaning in site["couplets"]:
+        lines[poem].append([m1, m2])
+
+    # [mood, summary, title, ganjoor path, [[m1, m2], ...]]
+    poems = [
+        [int(choice[i]), " ".join(summaries[i].split()), site["poems"][i][0], site["poems"][i][1], lines[i]]
+        for i in range(len(entries))
+    ]
     moods = [{k: m[k] for k in ("omen", "label", "lines")} for m in MOODS]
     TARGET.write_text(
         json.dumps({"moods": moods, "poems": poems}, ensure_ascii=False, separators=(",", ":")),

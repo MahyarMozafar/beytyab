@@ -22,6 +22,29 @@ const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const isWide = () => wideQuery.matches;
 const isCalm = () => calmQuery.matches;
 
+// ---------- Yalda night ----------
+
+// Around Yalda (the longest night, when Iranians read Hafez together) the
+// book wears a Yalda look and puts Fal-e Hafez first. It switches itself
+// on and off by the date in Tehran; ?yalda=1 / ?yalda=0 forces it, to test.
+const YALDA_DAYS = [[12, 20], [12, 23]]; // from Dec 20 to Dec 23, both included
+function isYalda() {
+  const forced = new URLSearchParams(location.search).get('yalda');
+  if (forced === '1') return true;
+  if (forced === '0') return false;
+  const tehran = new Date(Date.now() + 3.5 * 3600e3); // read with the UTC getters
+  const day = (tehran.getUTCMonth() + 1) * 100 + tehran.getUTCDate();
+  const [[m1, d1], [m2, d2]] = YALDA_DAYS;
+  return day >= m1 * 100 + d1 && day <= m2 * 100 + d2;
+}
+const YALDA = isYalda();
+document.documentElement.classList.toggle('yalda', YALDA);
+if (YALDA) {
+  for (const page of [pageMain, pageSide]) {
+    page.insertAdjacentHTML('beforeend', '<svg class="yalda-art" aria-hidden="true"><use href="#y-corner"/></svg>');
+  }
+}
+
 // How many verses one search brings: one verse on each page.
 const RESULT_PAGES = 12;
 
@@ -130,7 +153,23 @@ function loadFailed() {
   showProgress();
 }
 
+let progressLater = false;
 function showProgress() {
+  // While the book moves, the loading line and the gold trace on the cover
+  // are not repainted (a repaint of the 3D cover in the middle of the
+  // animation made it stutter). The latest numbers are shown right after.
+  if (book.dataset.state === 'opening' || state.turning) {
+    if (!progressLater) {
+      progressLater = true;
+      const again = () => {
+        if (book.dataset.state === 'opening' || state.turning) return setTimeout(again, 250);
+        progressLater = false;
+        showProgress();
+      };
+      setTimeout(again, 250);
+    }
+    return;
+  }
   const trace = $('#trace');
   const line = $('#cover-load');
   if (trace) trace.style.setProperty('--p', String(state.percent));
@@ -138,7 +177,13 @@ function showProgress() {
   if (state.failed) text = 'بارگیری کامل نشد. اینترنت را بررسی کن و صفحه را دوباره باز کن.';
   else if (state.weakNetwork) text = 'اینترنت ضعیف است؛ دوباره تلاش می‌کنم…';
   else if (!state.poemsReady) text = 'در حال آماده‌سازی…';
-  else if (!state.ready) text = `کتاب باز می‌شود · هوش مصنوعی ${fa(state.percent)}٪ (بار اول حدود ۲۶ مگابایت)`;
+  // phones start the big download only after the cover opens: the book is
+  // ready to open, so the cover says so instead of a number that waits
+  else if (!state.ready && !isWide() && book.dataset.state === 'closed') text = 'آماده است';
+  // phones: one short line, the long one ran over the cover's corners
+  else if (!state.ready) text = isWide()
+    ? `کتاب باز می‌شود · هوش مصنوعی ${fa(state.percent)}٪ (بار اول حدود ۲۶ مگابایت)`
+    : `هوش مصنوعی ${fa(state.percent)}٪`;
   else text = 'آماده است';
   if (line) line.textContent = text;
 
@@ -148,7 +193,7 @@ function showProgress() {
   // The book is usable as soon as the first poems are here; the search by
   // meaning joins when the model has arrived.
   if (go) go.disabled = !state.poemsReady;
-  if (fal) fal.disabled = !state.poemsReady;
+  if (fal) fal.disabled = false; // fal has its own small file
   if (status) {
     if (state.failed) status.textContent = text;
     else if (state.weakNetwork && !state.ready) status.innerHTML = `اینترنت ضعیف است؛ هر تکه که برسد نگه داشته می‌شود و ادامه می‌دهم… <b>${fa(state.percent)}٪</b>`;
@@ -198,13 +243,18 @@ function searchView() {
         <button class="btn btn--icon ask__mic" id="mic" type="button" aria-label="گفتن با صدا" hidden>${icon('i-mic')}</button>
       </div>
       <div class="chips" aria-label="نمونه‌ها">${chips}</div>
+      ${YALDA ? `<button class="fal-big" id="fal-big" type="button">
+        <svg class="fal-big__art" aria-hidden="true"><use href="#y-melon"/></svg>
+        <span class="fal-big__text"><b>فال حافظِ شب یلدا</b><small>نیت کن و کتاب را باز کن</small></span>
+      </button>` : ''}
       <div class="ask__actions">
         <button class="btn btn--main" id="go" type="submit">بیت‌ها را پیدا کن</button>
-        <button class="btn" id="fal" type="button">${icon('i-book')}فال حافظ</button>
+        ${YALDA ? '' : `<button class="btn" id="fal" type="button">${icon('i-book')}فال حافظ</button>`}
       </div>
       <p class="muted status" id="status" role="status"></p>
     </form>`;
   sideBody.innerHTML = `
+    ${YALDA ? `<p class="yalda-hello">شب یلدا، شب حافظ است<br><span>یلدایتان پر از شعر و شادی</span></p>` : ''}
     <div id="daily">${dailyBlock()}</div>
     <div class="rule"></div>
     <p class="muted" style="text-align:center">حالت را با زبان خودت بنویس؛ کتاب بیت‌هایی با همان <b>معنی</b> می‌آورد.<br>
@@ -361,6 +411,7 @@ function resultView() {
 function niyatView() {
   mainBody.innerHTML = `
     <div class="niyat">
+      ${YALDA ? '<svg class="niyat__yalda" aria-hidden="true"><use href="#y-corner"/></svg>' : ''}
       <p class="niyat__text">ای حافظ شیرازی،<br>تو محرمِ هر رازی…</p>
       <p class="muted">چشم‌هایت را ببند و در دلت نیت کن.<br>بعد کتاب را باز کن.</p>
       <button class="btn btn--main" type="button" data-act="fal-open">${icon('i-book')}کتاب را باز کن</button>
@@ -498,6 +549,10 @@ function element(className, ...children) {
 // direction: 'next' turns forward, 'prev' turns back. change() sets the new state.
 function turn(direction, change) {
   if (state.turning) return Promise.resolve();
+  // A tap (home, bookmarks, about) while the book is closing or opening for
+  // a fal waits for nothing and is dropped: it used to swap the fal pages
+  // for the first page behind the closed cover.
+  if (book.dataset.state === 'opening' || falOpening) return Promise.resolve();
   if (isCalm() || book.dataset.state !== 'open') {
     change();
     render();
@@ -532,11 +587,23 @@ function turn(direction, change) {
     motion = { rotationY: -180 };
   }
   back.querySelectorAll('.ink').forEach((node) => node.classList.remove('is-written'));
+  // Safari draws two 3D layers at the same depth mixed together (the text
+  // of the old and the new page blinked through each other on iPhones).
+  // So the old page lies a hair above the new one, and the turning leaf a
+  // hair above both. The gap is far too small to see.
+  hold.style.transform = 'translateZ(1px)';
+  gsap.set(leaf, { z: 2 });
+  // The real page under the copy of the old one stays covered for the whole
+  // turn (first by the copy, then by the leaf), so it is hidden. Safari
+  // otherwise drew it through the copy, and the two pages mixed.
+  const covered = direction === 'next' ? pageMain : pageSide;
+  covered.style.visibility = 'hidden';
   spread.append(hold, leaf);
 
   return new Promise((resolve) => {
     const timeline = gsap.timeline({
       onComplete() {
+        covered.style.visibility = '';
         leaf.remove();
         hold?.remove();
         state.turning = false;
@@ -580,20 +647,38 @@ function poemPage() {
 // the cover and a thick block of pages lift together and fall to the right,
 // then a few loose pages follow. The last one carries the real right page.
 // Closing the book plays the same timeline backwards.
+// The ghazal pages that turn during the opening are made ahead of time,
+// while the visitor looks at the closed cover: laying out sixty lines of
+// nastaliq at the moment of the tap held the start of the animation up on
+// slow phones. They wait inside the closed (hidden) book.
+let readyPages = null;
+function prepareOpening() {
+  if (readyPages || book.dataset.state !== 'closed') return;
+  const pages = { cover: poemPage(), fronts: [poemPage(), poemPage(), poemPage()], backs: [poemPage(), poemPage()] };
+  const shelf = element('opening-shelf', pages.cover, ...pages.fronts, ...pages.backs);
+  spread.append(shelf);
+  readyPages = { ...pages, shelf };
+}
+function takePage(list) {
+  return (readyPages && readyPages[list].shift()) || poemPage();
+}
+
 function openingTimeline(loose) {
   const boards = $('.boards', spread);
   const cast = element('cast');
   const leaves = [];
   for (let k = 1; k <= loose; k += 1) {
     const depth = (loose - k + 1) * 0.5; // the first to lift lies on top
-    const front = element('leaf__face leaf__face--front', poemPage(), element('leaf__shade'));
-    const back = element('leaf__face leaf__face--back', k === loose ? snapshot(pageMain) : poemPage(), element('leaf__shade'));
+    const front = element('leaf__face leaf__face--front', takePage('fronts'), element('leaf__shade'));
+    const back = element('leaf__face leaf__face--back', k === loose ? snapshot(pageMain) : takePage('backs'), element('leaf__shade'));
     front.style.transform = `translateZ(${depth}px)`;
     back.style.transform = `rotateY(180deg) translateZ(${-depth}px)`;
     leaves.push(element('leaf leaf--loose', front, back));
   }
   // the last page of the block that lifts with the cover
-  $('.cover__face--back', cover).replaceChildren(poemPage());
+  $('.cover__face--back', cover).replaceChildren(readyPages?.cover || poemPage());
+  readyPages?.shelf.remove();
+  readyPages = null;
   // lowest in the pile first, so that the top one is painted last
   spread.append(cast, ...leaves.slice().reverse());
 
@@ -673,6 +758,7 @@ function closeBook() {
     timeline.eventCallback('onReverseComplete', () => {
       book.dataset.state = 'closed';
       timeline.cleanup();
+      setTimeout(prepareOpening, 0);
       resolve();
     });
     timeline.timeScale(2).reverse();
@@ -714,33 +800,66 @@ async function runSearch(text) {
   }
 }
 
-// The reading of each ghazal (its mood and what it says as a whole) is one
-// small file, fetched the first time somebody takes a fal.
+// Fal-e Hafez lives in one small file (about 260 kB on the wire): every
+// ghazal with its mood and what it says. It is fetched as soon as the page
+// is up, so a fal never waits for the language model or the big poem files.
 let falFile = null;
-async function falReading(poemNumber) {
-  try {
-    falFile ??= fetch('data/site/hafez-fal.json').then((response) => response.json());
-    const { moods, poems } = await falFile;
-    const [moodNumber, summary] = poems[poemNumber];
-    const mood = moods[moodNumber];
-    return { omen: mood.omen, label: mood.label, line: mood.lines[poemNumber % mood.lines.length], summary };
-  } catch {
-    falFile = null; // try again next time
-    return null; // the fal still opens, with the meaning of its first couplet
-  }
+function loadFal() {
+  falFile ??= fetch('data/site/hafez-fal.json')
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    })
+    .catch((error) => {
+      falFile = null; // try again next time
+      throw error;
+    });
+  return falFile;
 }
 
+async function randomFal() {
+  const { moods, poems } = await loadFal();
+  const number = Math.floor(Math.random() * poems.length);
+  const [moodNumber, summary, title, path, lines] = poems[number];
+  const mood = moods[moodNumber];
+  return {
+    collection: 'hafez',
+    poet: 'حافظ',
+    book: 'غزلیات',
+    poem: number,
+    title,
+    url: 'https://ganjoor.net' + path,
+    lines: lines.map(([m1, m2]) => ({ m1, m2 })),
+    reading: { omen: mood.omen, label: mood.label, line: mood.lines[number % mood.lines.length], summary },
+  };
+}
+
+let falOpening = false;
 async function openFal() {
-  const { poem } = await ask({ type: 'randomPoem', collection: 'hafez' });
-  if (!poem) return say('غزل‌های حافظ هنوز آماده نیست');
-  poem.reading = await falReading(poem.poem);
-  await closeBook();
-  state.poem = poem;
-  state.poemIsFal = true;
-  state.backTo = 'search';
-  state.view = 'poem';
-  render();
-  await openBook({ quick: true });
+  if (falOpening) return; // a second tap while the first one works
+  falOpening = true;
+  const button = $('[data-act="fal-open"]') || $('[data-act="fal-again"]');
+  const label = button?.innerHTML;
+  if (button) { button.disabled = true; button.textContent = 'در حال باز کردن…'; }
+  try {
+    let poem;
+    try {
+      poem = await randomFal();
+    } catch {
+      say('اینترنت ضعیف است؛ دوباره «کتاب را باز کن» را بزن');
+      return;
+    }
+    await closeBook();
+    state.poem = poem;
+    state.poemIsFal = true;
+    state.backTo = 'search';
+    state.view = 'poem';
+    render();
+    await openBook({ quick: true });
+  } finally {
+    falOpening = false;
+    if (button?.isConnected) { button.disabled = false; button.innerHTML = label; }
+  }
 }
 
 async function openWholePoem(verse) {
@@ -908,8 +1027,8 @@ spread.addEventListener('keydown', (event) => {
 });
 
 spread.addEventListener('click', (event) => {
-  if (event.target.closest('#fal')) {
-    if (!state.poemsReady) return say('چند لحظه صبر کن تا کتاب آماده شود');
+  if (event.target.closest('#fal, #fal-big')) {
+    // fal needs only its own small file, not the poems of the search
     turn('next', () => { state.view = 'niyat'; });
   } else if (event.target.closest('#mic')) {
     listen();
@@ -1003,6 +1122,11 @@ showProgress();
 // On a phone the big download waits until the cover has opened.
 worker.postMessage({ type: 'init', waitForOpen: !isWide() });
 openSharedVerse();
+// fetch the fal file and make the opening pages while the visitor looks at the cover
+(window.requestIdleCallback || setTimeout)(() => {
+  loadFal().catch(() => {});
+  document.fonts.ready.then(prepareOpening);
+}, { timeout: 3000 });
 
 // On the live site always; on a local test server only with ?sw=1, so that
 // edits show up at once while developing.
