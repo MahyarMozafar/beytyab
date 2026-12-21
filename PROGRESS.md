@@ -23,4 +23,14 @@
   short phone version. The Yalda line on the cover was removed and the
   big Fal button moved back above the search button.
 
-Open: real Samsung test of the opening; download speed on Iranian internet.
+## 2026-12-21 — phone check
+
+- iPhone (also an iPhone 13): everything smooth.
+- Samsung A17: the cover opening still stutters. Paused on purpose.
+  Next time: record a performance trace of the opening from the Samsung
+  (USB debugging + chrome://inspect on the Mac), then lower the drawing
+  work without changing the look (ready-made shadow images instead of live
+  blurs, fewer separate 3D layers, no clip-path animation on the boards,
+  smaller raster size of the zoomed cover).
+
+Open: Samsung opening lag (see above); download speed on Iranian internet.
