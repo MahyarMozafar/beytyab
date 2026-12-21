@@ -42,4 +42,18 @@
   drew, so poems flashed. Each covered page is now hidden when the next
   one lands on it.
 
-Open: Samsung opening lag (see above); download speed on Iranian internet.
+## 2026-12-21 — full check
+
+Every animation was checked frame by frame on a wide screen, a phone-size
+screen and iPhone Safari (simulator): no flashes, mixed pages or leftovers.
+Three small phone-only looks were found and left as they are for now:
+
+- The last tapped round button stays blue (hover color sticks after a tap).
+  Fix: hover color only under `@media (hover: hover)`.
+- The turning page rises over the round buttons above the book for a moment.
+  Fix: keep the round buttons above the book (z-index).
+- During the cover opening the zooming book covers the round buttons for a
+  moment. Fix: same as above.
+
+Open: Samsung opening lag (see above); download speed on Iranian internet;
+the three small phone looks above.
