@@ -37,4 +37,9 @@
   floated beside the book during the cover opening (a Yalda rule showed it
   inside the still hidden page).
 
+- Fixed: at the end of every opening (also the fal reopening) the landed
+  pages lay almost at the same depth and the browser swapped which one it
+  drew, so poems flashed. Each covered page is now hidden when the next
+  one lands on it.
+
 Open: Samsung opening lag (see above); download speed on Iranian internet.

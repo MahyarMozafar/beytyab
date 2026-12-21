@@ -724,6 +724,7 @@ function openingTimeline(loose) {
     leaves.forEach((leaf) => leaf.remove());
     gsap.set(cover, { clearProps: 'all' });
     gsap.set(boards, { clearProps: 'all' });
+    gsap.set(coverBack, { clearProps: 'visibility' });
     book.style.removeProperty('--shift');
     book.style.removeProperty('--zoom');
   };
@@ -742,6 +743,17 @@ function openingTimeline(loose) {
   timeline.to(cast, { opacity: 0, duration: 0.35, ease: 'sine.out' }, 1.6);
   timeline.fromTo(boards, { '--k': 1 }, { '--k': 0, duration: 0.4, ease: 'sine.inOut' }, 1.55);
   // 3. the loose pages follow, one after another
+  // A page that has landed lies only a hair above the one under it, and at
+  // that distance the browser keeps swapping which one it draws on top: the
+  // poems flashed in and out at the end of the opening. So the page under
+  // each landing page is hidden the moment it is covered (and shown again
+  // when the timeline runs backwards to close the book).
+  const coverBack = $('.cover__face--back', cover);
+  leaves.forEach((leaf, index) => {
+    const landed = 1.0 + index * 0.24 + 1.1;
+    const under = index === 0 ? coverBack : leaves[index - 1];
+    timeline.set(under, { visibility: 'hidden' }, landed);
+  });
   leaves.forEach((leaf, index) => {
     const start = 1.0 + index * 0.24;
     const [frontShade, backShade] = leaf.querySelectorAll('.leaf__shade');
