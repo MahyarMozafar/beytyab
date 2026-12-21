@@ -33,4 +33,8 @@
   blurs, fewer separate 3D layers, no clip-path animation on the boards,
   smaller raster size of the zoomed cover).
 
+- Fixed: on phone-size screens the flower-and-bird drawing of the right page
+  floated beside the book during the cover opening (a Yalda rule showed it
+  inside the still hidden page).
+
 Open: Samsung opening lag (see above); download speed on Iranian internet.

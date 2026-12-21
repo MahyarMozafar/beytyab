@@ -1119,7 +1119,10 @@ svg.defs { position: absolute; }
 .yalda-hello span { font-family: var(--ui); font-size: .8rem; color: var(--ink-soft); }
 
 /* the Yalda still life sits where the flower-and-bird used to be */
-.yalda .page__corner { visibility: hidden; }
+/* hidden with clip-path, never with visibility: a later 'visible' would
+   show a drawing inside a page that is itself hidden (the right page
+   during the cover opening), and it floated beside the book */
+.yalda .page__corner { clip-path: inset(50%); }
 .yalda-art {
   position: absolute;
   z-index: 1;
@@ -1140,15 +1143,15 @@ svg.defs { position: absolute; }
   /* small pages: the still life would sit on the text, so only the fal
      page and the cover keep their Yalda pictures */
   .yalda-art { display: none; }
-  .yalda .page__corner { visibility: visible; }
+  .yalda .page__corner { clip-path: none; }
 }
 /* the still life stays on the first spread and the niyat page only:
    on poem and verse pages it would sit on the text */
 .book:is([data-view='poem'], [data-view='results'], [data-view='marks'], [data-view='about']) .yalda-art { display: none; }
-.yalda .book:is([data-view='poem'], [data-view='results'], [data-view='marks'], [data-view='about']) .page__corner { visibility: visible; }
+.yalda .book:is([data-view='poem'], [data-view='results'], [data-view='marks'], [data-view='about']) .page__corner { clip-path: none; }
 /* the niyat page has the Yalda still life at its top; the small flower
    corner would sit on it */
-.yalda .book[data-view='niyat'] .page--main .page__corner--b { visibility: hidden; }
+.yalda .book[data-view='niyat'] .page--main .page__corner--b { clip-path: inset(50%); }
 
 /* ---------- phones: bigger places to tap ----------
    The whole book is shrunk to fit a phone, so its buttons and links came
