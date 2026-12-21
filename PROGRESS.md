@@ -57,3 +57,11 @@ Three small phone-only looks were found and left as they are for now:
 
 Open: Samsung opening lag (see above); download speed on Iranian internet;
 the three small phone looks above.
+
+## 2026-12-21 — Yalda ads (Mac mini)
+
+- Instagram @mahyarmozafar: 3 Yalda stories (hook, book video, link) and a
+  25 s reel, all built from real iPhone screen recordings of the live site
+  with a traditional Persian instrumental. code.with.mahyar: one link story.
+- Portfolio case study (Persian + English) built on mahyarmozafar.ir,
+  waiting for the final check before it goes live.
